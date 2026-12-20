@@ -249,13 +249,13 @@ void main(void) {
 //        printf("N_MSW = %d, N_FSW = %d\r\n", N_MSW, N_FSW); // Send
 
         // 2026/12/20
-        //if (N_MSW == 1){   // NOT Setting mode
-        //    if(N_FSW == 0){
-//                cmd = LPF; // Laser Pulse Fire
-  //          }
-    //    } else {  // Setting mode
+        if (N_MSW == 1){   // NOT Setting mode
+            if(N_FSW == 0){
+                cmd = LPF; // Laser Pulse Fire
+            }
+        } else {  // Setting mode
             gets(tmp);
-      //  }
+        }
  
        
         rcmd[0] = tmp[1];
@@ -824,7 +824,8 @@ void main(void) {
                         lp = 0;
                     }
                     write_data_eeprom(LP_ADR, lp);
-                    DAC1CON1 = (int)(lp * 255 / 100);
+                    //DAC1CON1 = (int)(lp * 255 / 100);
+                    DAC1CON1 = 0;
 
                     printf("C\tWLP/%d\r\n", lp);
                     break;
@@ -858,7 +859,8 @@ void main(void) {
                         plp = 0;
                     }
                     write_data_eeprom(PLP_ADR, plp);
-                    DAC1CON1 = (int)(plp * 255 / 100);
+                    //DAC1CON1 = (int)(plp * 255 / 100);
+                    DAC1CON1 = 0;
 
                     printf("C\tWPP/%d\r\n", plp);
                     break;
@@ -895,22 +897,25 @@ void main(void) {
             case LPF : 
                     __delay_ms(200) ;
 
-                    DAC1CON1 = (int)(plp * 255 / 100);
-                    for (int k = 0; k < plw ; k++){     
-                        __delay_us(60) ;
-                    }                    
-                    DAC1CON1 = (int)(lp * 255 / 100);
-                    for (int j = 0; j < 1000 ; j++){     
+                    for (int j = 0; j < 2000 ; j++){     
+                        DAC1CON1 = (int)(plp * 255 / 100);
                         MOD = 1;
+                        for (int k = 0; k < plw ; k++){     
+                            __delay_us(60) ;
+                        } 
+                        DAC1CON1 = (int)(lp * 255 / 100);
                         for (int k = 0; k < lw ; k++){     
                             __delay_us(60) ;
                         }                    
                         MOD = 0;
+                        DAC1CON1 = 0;
+
                         for (int k = 0; k < lt ; k++){     
                             __delay_ms(1) ;
                         }                    
                         if(N_FSW == 1){
                             printf("C\tLPF\r\n");
+                            DAC1CON1 = 0;
                             break;
                         }
 
