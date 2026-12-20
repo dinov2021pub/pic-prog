@@ -82,9 +82,13 @@ enum command {
   WLP,  // Write Laser Power
   WLW,  // Write Laser pulse Width
   WLT,  // Write Laser interval Time
+  WPP,  // Write Pre Laser Power
+  WPW,  // Write Pre Laser pulse Width
   RLP,  // Read Laser Power
   RLW,  // Read Laser pulse Width
   RLT,  // Read Laser interval Time
+  RPL,  // Read Pre Laser Power
+  RPW,  // Read Pre Laser pulse Width
   LPF,  // Laser Pulse Fire
   AIN,
   NON
@@ -162,6 +166,8 @@ void main(void) {
     long LP_ADR = 8; //Laser Power parameter address
     long LW_ADR = 10;  //Laser pulse Width parameter address
     long LT_ADR = 12;  //Laser interval Time parameter address
+    long PLP_ADR = 14; // Pre Laser Power parameter address
+    long PLW_ADR = 16;  // Pre Laser pulse Width parameter address
 //    long INTVL_ADR = 8;   //intvl parameter address
 //    long NPD_ADR = 10;   //npd parameter address
 //    long NIP_ADR = 12;   //nip parameter address
@@ -199,9 +205,13 @@ void main(void) {
     int lp;
     int lw;
     int lt;
+    int plp;
+    int plw;
     lp = read_data_eeprom(LP_ADR);
     lw = read_data_eeprom(LW_ADR);
     lt = read_data_eeprom(LT_ADR);
+    plp = read_data_eeprom(PLP_ADR);
+    plw = read_data_eeprom(PLW_ADR);
 
     DAC1CON1 = (int)(lp * 255 / 100);
     
@@ -238,14 +248,14 @@ void main(void) {
 
 //        printf("N_MSW = %d, N_FSW = %d\r\n", N_MSW, N_FSW); // Send
 
-        
-        if (N_MSW == 1){   // NOT Setting mode
-            if(N_FSW == 0){
-                cmd = LPF; // Laser Pulse Fire
-            }
-        } else {  // Setting mode
+        // 2026/12/20
+        //if (N_MSW == 1){   // NOT Setting mode
+        //    if(N_FSW == 0){
+//                cmd = LPF; // Laser Pulse Fire
+  //          }
+    //    } else {  // Setting mode
             gets(tmp);
-        }
+      //  }
  
        
         rcmd[0] = tmp[1];
@@ -313,12 +323,20 @@ void main(void) {
             cmd = WLW;
         }else if(strcmp(rcmd,"WLT") == 0){
             cmd = WLT;
+        }else if(strcmp(rcmd,"WPP") == 0){
+            cmd = WPP;
+        }else if(strcmp(rcmd,"WPW") == 0){
+            cmd = WPW;
         }else if(strcmp(rcmd,"RLP") == 0){
             cmd = RLP;
         }else if(strcmp(rcmd,"RLW") == 0){
             cmd = RLW;
         }else if(strcmp(rcmd,"RLT") == 0){
             cmd = RLT;
+        }else if(strcmp(rcmd,"RPL") == 0){
+            cmd = RPL;
+        }else if(strcmp(rcmd,"RPW") == 0){
+            cmd = RPW;
         }else if(strcmp(rcmd,"LPF") == 0){
             cmd = LPF;
         }else if(strcmp(rcmd,"AIN") == 0){
@@ -829,6 +847,31 @@ void main(void) {
                     printf("C\tWLT/%d\r\n", lt);
                     break;
 
+            case WPP :
+                    ptr = strtok(NULL, "/");
+                    if(ptr != NULL) {
+                        plp = atoi(ptr);
+                    }
+                    if(plp > 100){
+                        plp = 100;
+                    }else if(plp < 0){
+                        plp = 0;
+                    }
+                    write_data_eeprom(PLP_ADR, plp);
+                    DAC1CON1 = (int)(plp * 255 / 100);
+
+                    printf("C\tWPP/%d\r\n", plp);
+                    break;
+
+            case WPW :
+                    ptr = strtok(NULL, "/");
+                    if(ptr != NULL) {
+                        plw = atoi(ptr);
+                    }
+                    write_data_eeprom(PLW_ADR, plw);
+                    printf("C\tWPW/%d\r\n", plw);
+                    break;
+
             case RLP : 
                     printf("C\tRLP/%d\r\n", lp);
                     break;
@@ -841,8 +884,21 @@ void main(void) {
                     printf("C\tRLT/%d\r\n", lt);
                     break;
 
+            case RPL : 
+                    printf("C\tRPL/%d\r\n", plp);
+                    break;
+ 
+            case RPW : 
+                    printf("C\tRPW/%d\r\n", plw);
+                    break;
+ 
             case LPF : 
                     __delay_ms(200) ;
+
+                    DAC1CON1 = (int)(plp * 255 / 100);
+                    for (int k = 0; k < plw ; k++){     
+                        __delay_us(60) ;
+                    }                    
                     DAC1CON1 = (int)(lp * 255 / 100);
                     for (int j = 0; j < 1000 ; j++){     
                         MOD = 1;
@@ -878,7 +934,7 @@ void main(void) {
                     break;
 
             case VER : 
-                    printf("C\tQCW-LASER-CONT VERSION 1\r\n");
+                    printf("C\tQCW-LASER-CONT VERSION 1.1\r\n");
                     break;
                         
             default : break;
